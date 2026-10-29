@@ -2,6 +2,7 @@ package net.chrisrichardson.ftgo.orderservice.domain;
 
 import io.eventuate.tram.events.publisher.DomainEventPublisher;
 import io.eventuate.tram.sagas.orchestration.SagaInstanceFactory;
+import net.chrisrichardson.ftgo.common.Money;
 import net.chrisrichardson.ftgo.orderservice.OrderDetailsMother;
 import net.chrisrichardson.ftgo.orderservice.RestaurantMother;
 import net.chrisrichardson.ftgo.orderservice.api.events.OrderCreatedEvent;
@@ -21,6 +22,8 @@ import static net.chrisrichardson.ftgo.orderservice.OrderDetailsMother.CONSUMER_
 import static net.chrisrichardson.ftgo.orderservice.OrderDetailsMother.ORDER_ID;
 import static net.chrisrichardson.ftgo.orderservice.RestaurantMother.AJANTA_ID;
 import static net.chrisrichardson.ftgo.orderservice.RestaurantMother.AJANTA_RESTAURANT;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.mockito.Matchers.same;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.mock;
@@ -75,6 +78,26 @@ public class OrderServiceTest {
             Collections.singletonList(new OrderCreatedEvent(CHICKEN_VINDALOO_ORDER_DETAILS, OrderDetailsMother.DELIVERY_ADDRESS, RestaurantMother.AJANTA_RESTAURANT_NAME)));
 
     verify(sagaInstanceFactory).create(createOrderSaga, new CreateOrderSagaState(ORDER_ID, CHICKEN_VINDALOO_ORDER_DETAILS));
+  }
+
+  @Test
+  public void shouldReviseMenu() {
+    Restaurant restaurant = new Restaurant(AJANTA_ID, RestaurantMother.AJANTA_RESTAURANT_NAME, RestaurantMother.AJANTA_RESTAURANT_MENU_ITEMS);
+    MenuItem naan = new MenuItem("2", "Naan", new Money("2.50"));
+    when(restaurantRepository.findById(AJANTA_ID)).thenReturn(Optional.of(restaurant));
+
+    orderService.reviseMenu(AJANTA_ID, Collections.singletonList(naan));
+
+    assertEquals(Collections.singletonList(naan), restaurant.getMenuItems());
+    assertFalse(restaurant.findMenuItem(RestaurantMother.CHICKEN_VINDALOO_MENU_ITEM_ID).isPresent());
+    verify(restaurantRepository).save(same(restaurant));
+  }
+
+  @Test(expected = RestaurantNotFoundException.class)
+  public void shouldFailToReviseMenuOfUnknownRestaurant() {
+    when(restaurantRepository.findById(AJANTA_ID)).thenReturn(Optional.empty());
+
+    orderService.reviseMenu(AJANTA_ID, Collections.emptyList());
   }
 
   // TODO write tests for other methods
