@@ -51,6 +51,31 @@ public class DeliveryServiceTest {
     assertTrue(courier.isAvailable());
   }
 
+  @Test
+  public void shouldReportCourierAvailability() {
+    courier.noteAvailable();
+    when(courierRepository.findById(COURIER_ID)).thenReturn(Optional.of(courier));
+
+    assertTrue(deliveryService.getCourierAvailability(COURIER_ID).get().isAvailable());
+
+    courier.noteUnavailable();
+    assertFalse(deliveryService.getCourierAvailability(COURIER_ID).get().isAvailable());
+  }
+
+  @Test
+  public void shouldReportNewCourierAsUnavailable() {
+    when(courierRepository.findById(COURIER_ID)).thenReturn(Optional.of(courier));
+
+    assertFalse(deliveryService.getCourierAvailability(COURIER_ID).get().isAvailable());
+  }
+
+  @Test
+  public void shouldReturnEmptyAvailabilityForUnknownCourier() {
+    when(courierRepository.findById(COURIER_ID)).thenReturn(Optional.empty());
+
+    assertFalse(deliveryService.getCourierAvailability(COURIER_ID).isPresent());
+  }
+
   // should Create Restaurant
 
   @Test

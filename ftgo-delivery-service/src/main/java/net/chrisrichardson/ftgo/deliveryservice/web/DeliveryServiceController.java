@@ -21,6 +21,11 @@ public class DeliveryServiceController {
     deliveryService.updateAvailability(courierId, availability.isAvailable());
   }
 
+  @RequestMapping(path="/couriers/{courierId}/availability", method= RequestMethod.GET)
+  public ResponseEntity<CourierAvailability> getCourierAvailability(@PathVariable long courierId) {
+    return deliveryService.getCourierAvailability(courierId).map(ca -> new ResponseEntity<>(ca, HttpStatus.OK)).orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
+  }
+
   @RequestMapping(path="/deliveries/{deliveryId}", method= RequestMethod.GET)
   public ResponseEntity<DeliveryStatus> getDeliveryStatus(@PathVariable long deliveryId) {
     return deliveryService.getDeliveryInfo(deliveryId).map(ds -> new ResponseEntity<>(ds, HttpStatus.OK)).orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
