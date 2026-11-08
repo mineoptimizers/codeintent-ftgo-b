@@ -9,7 +9,6 @@ import javax.persistence.ElementCollection;
 import javax.persistence.Embeddable;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
 @Embeddable
 public class OrderLineItems {
@@ -34,7 +33,10 @@ public class OrderLineItems {
   }
 
   OrderLineItem findOrderLineItem(String lineItemId) {
-    return lineItems.stream().filter(li -> li.getMenuItemId().equals(lineItemId)).findFirst().get();
+    return lineItems.stream()
+            .filter(li -> Objects.equals(li.getMenuItemId(), lineItemId))
+            .findFirst()
+            .orElseThrow(() -> new InvalidMenuItemIdException(lineItemId));
   }
 
   Money changeToOrderTotal(OrderRevision orderRevision) {
@@ -49,17 +51,9 @@ public class OrderLineItems {
   }
 
   void updateLineItems(OrderRevision orderRevision) {
-    getLineItems().stream().forEach(li -> {
-
-      Optional<Integer> revised = orderRevision.getRevisedOrderLineItems()
-              .stream()
-              .filter(item -> Objects.equals(li.getMenuItemId(), item.getMenuItemId()))
-              .map(RevisedOrderLineItem::getQuantity)
-              .findFirst();
-
-      li.setQuantity(revised.orElseThrow(() ->
-              new IllegalArgumentException(String.format("menu item id not found.", li.getMenuItemId()))));
-    });
+    for (RevisedOrderLineItem item : orderRevision.getRevisedOrderLineItems()) {
+      findOrderLineItem(item.getMenuItemId()).setQuantity(item.getQuantity());
+    }
   }
 
   Money orderTotal() {
