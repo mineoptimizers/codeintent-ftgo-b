@@ -51,6 +51,19 @@ public class DeliveryServiceTest {
     assertTrue(courier.isAvailable());
   }
 
+  @Test
+  public void newCourierShouldNotBeAvailableUntilNoted() {
+    assertFalse(courier.isAvailable());
+  }
+
+  @Test
+  public void shouldToggleCourierAvailability() {
+    courier.noteAvailable();
+    assertTrue(courier.isAvailable());
+    courier.noteUnavailable();
+    assertFalse(courier.isAvailable());
+  }
+
   // should Create Restaurant
 
   @Test
