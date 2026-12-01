@@ -46,6 +46,13 @@ public class OrderTest {
   }
 
   @Test
+  public void shouldCancelOrderAwaitingApproval() {
+    List<OrderDomainEvent> events = order.cancel();
+    assertEquals(Collections.emptyList(), events);
+    assertEquals(OrderState.CANCEL_PENDING, order.getState());
+  }
+
+  @Test
   public void shouldAuthorize() {
     List<OrderDomainEvent> events = order.noteApproved();
     assertEquals(singletonList(new OrderAuthorized()), events);
