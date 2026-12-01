@@ -6,6 +6,8 @@ import net.chrisrichardson.ftgo.testutil.jsonschema.ValidatingJSONMapper;
 import org.json.JSONObject;
 import org.junit.Test;
 
+import java.math.BigDecimal;
+
 import static org.junit.Assert.assertEquals;
 
 public class ValidateOrderByConsumerTest {
@@ -19,7 +21,7 @@ public class ValidateOrderByConsumerTest {
 
     ValidatingJSONMapper mapper = ValidatingJSONMapper.forSchema("/ValidateOrderByConsumer.json");
 
-    JSONObject jsonObject = new JSONObject().put("consumerId", 1).put("orderId", 2).put("orderTotal", "12.34");
+    JSONObject jsonObject = new JSONObject().put("consumerId", 1).put("orderId", 2).put("orderTotal", new BigDecimal("12.34"));
 
     ValidateOrderByConsumer cmd = mapper.fromJSON(jsonObject, ValidateOrderByConsumer.class);
 

@@ -51,7 +51,7 @@ public class CreateOrderSagaTest {
     andGiven().
         successReply().
     expect().
-      command(new AuthorizeCommand().withConsumerId(CONSUMER_ID).withOrderId(ORDER_ID).withOrderTotal(CHICKEN_VINDALOO_ORDER_TOTAL.asString())).
+      command(new AuthorizeCommand().withConsumerId(CONSUMER_ID).withOrderId(ORDER_ID).withOrderTotal(CHICKEN_VINDALOO_ORDER_TOTAL.asBigDecimal())).
       to(AccountingServiceChannels.accountingServiceChannel).
     andGiven().
         successReply().
@@ -68,7 +68,7 @@ public class CreateOrderSagaTest {
 
   @NotNull
   private ValidateOrderByConsumer makeValidateOrderByConsumer() {
-    return new ValidateOrderByConsumer().withConsumerId(CONSUMER_ID).withOrderId(ORDER_ID).withOrderTotal(CHICKEN_VINDALOO_ORDER_TOTAL.asString());
+    return new ValidateOrderByConsumer().withConsumerId(CONSUMER_ID).withOrderId(ORDER_ID).withOrderTotal(CHICKEN_VINDALOO_ORDER_TOTAL.asBigDecimal());
   }
 
   @Test
@@ -102,7 +102,7 @@ public class CreateOrderSagaTest {
     andGiven().
       successReply().
     expect().
-      command(new AuthorizeCommand().withConsumerId(CONSUMER_ID).withOrderId(ORDER_ID).withOrderTotal(CHICKEN_VINDALOO_ORDER_TOTAL.asString())).
+      command(new AuthorizeCommand().withConsumerId(CONSUMER_ID).withOrderId(ORDER_ID).withOrderTotal(CHICKEN_VINDALOO_ORDER_TOTAL.asBigDecimal())).
       to(AccountingServiceChannels.accountingServiceChannel).
     andGiven().
       failureReply().

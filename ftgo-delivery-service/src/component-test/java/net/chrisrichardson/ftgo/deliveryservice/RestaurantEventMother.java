@@ -6,6 +6,7 @@ import net.chrisrichardson.ftgo.restaurantservice.events.RestaurantCreated;
 import net.chrisrichardson.ftgo.restaurantservice.events.Menu;
 import net.chrisrichardson.ftgo.restaurantservice.events.MenuItem;
 
+import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
 
@@ -16,7 +17,7 @@ public class RestaurantEventMother {
 
   public static final String CHICKEN_VINDALOO = "Chicken Vindaloo";
   public static final String CHICKEN_VINDALOO_MENU_ITEM_ID = "1";
-  public static final String CHICKEN_VINDALOO_PRICE = "12.34";
+  public static final BigDecimal CHICKEN_VINDALOO_PRICE = new BigDecimal("12.34");
   public static final Address RESTAURANT_ADDRESS = new Address("1 Main Street", "Unit 99", "Oakland", "CA", "94611");
 
   public static MenuItem CHICKEN_VINDALOO_MENU_ITEM = new MenuItem()

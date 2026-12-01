@@ -155,7 +155,7 @@
           "type": "string"
         },
         "price": {
-          "type": "string"
+          "type": "number"
         }
       },
       "title": "MenuItem"

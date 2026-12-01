@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.module.SimpleModule;
 import com.fasterxml.jackson.databind.ser.std.StdScalarSerializer;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 
 public class MoneyModule extends SimpleModule {
 
@@ -23,13 +24,9 @@ public class MoneyModule extends SimpleModule {
     @Override
     public Money deserialize(JsonParser jp, DeserializationContext ctxt) throws IOException, JsonProcessingException {
       JsonToken token = jp.getCurrentToken();
-      if (token == JsonToken.VALUE_STRING) {
-        String str = jp.getText().trim();
-        if (str.isEmpty())
-          return null;
-        else
-          return new Money(str);
-      } else
+      if (token == JsonToken.VALUE_NUMBER_INT || token == JsonToken.VALUE_NUMBER_FLOAT)
+        return new Money(jp.getDecimalValue());
+      else
         throw ctxt.mappingException(getValueClass());
     }
   }
@@ -41,7 +38,7 @@ public class MoneyModule extends SimpleModule {
 
     @Override
     public void serialize(Money value, JsonGenerator jgen, SerializerProvider provider) throws IOException {
-      jgen.writeString(value.asString());
+      jgen.writeNumber(new BigDecimal(value.asString()));
     }
   }
 

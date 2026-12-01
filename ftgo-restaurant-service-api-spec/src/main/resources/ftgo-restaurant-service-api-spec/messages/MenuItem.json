@@ -9,7 +9,8 @@
       "type" : "string"
     },
     "price" : {
-      "type" : "string"
+      "type" : "number",
+      "existingJavaType" : "java.math.BigDecimal"
     }
   },
   "required": [

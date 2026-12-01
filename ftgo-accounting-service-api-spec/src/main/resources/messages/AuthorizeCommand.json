@@ -10,7 +10,8 @@
       "format": "int64"
     },
     "orderTotal": {
-      "type": "string"
+      "type": "number",
+      "existingJavaType": "java.math.BigDecimal"
     }
   },
   "required": [

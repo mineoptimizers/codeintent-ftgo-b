@@ -12,7 +12,7 @@ public class RestaurantEventMapper {
 
   @NotNull
   public static List<MenuItem> fromMenuItems(List<net.chrisrichardson.ftgo.orderservice.domain.MenuItem> menuItems) {
-    return menuItems.stream().map(mi -> new MenuItem().withId(mi.getId()).withName(mi.getName()).withPrice(mi.getPrice().asString())).collect(Collectors.toList());
+    return menuItems.stream().map(mi -> new MenuItem().withId(mi.getId()).withName(mi.getName()).withPrice(mi.getPrice().asBigDecimal())).collect(Collectors.toList());
   }
 
   public static Address fromAddress(net.chrisrichardson.ftgo.common.Address a) {

@@ -100,7 +100,7 @@ public class OrderServiceIntegrationTest {
 
     FtgoTestUtil.assertPresent(orderRepository.findById(order.getId()));
 
-    String expectedPayload = "{\"consumerId\":1511300065921,\"orderId\":1,\"orderTotal\":\"61.70\"}";
+    String expectedPayload = "{\"consumerId\":1511300065921,\"orderId\":1,\"orderTotal\":61.70}";
 
     Message message = mockConsumerService.assertMessageReceived(
             commandMessageOfType(ValidateOrderByConsumer.class.getName()).and(withPayload(expectedPayload)));
