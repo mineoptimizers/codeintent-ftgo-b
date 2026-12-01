@@ -3,6 +3,7 @@ package net.chrisrichardson.ftgo.deliveryservice.domain;
 import net.chrisrichardson.ftgo.common.Address;
 import net.chrisrichardson.ftgo.deliveryservice.api.web.ActionInfo;
 import net.chrisrichardson.ftgo.deliveryservice.api.web.DeliveryInfo;
+import net.chrisrichardson.ftgo.deliveryservice.api.web.DeliveryState;
 import net.chrisrichardson.ftgo.deliveryservice.api.web.DeliveryStatus;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,12 +34,36 @@ public class DeliveryService {
 
   public void createDelivery(long orderId, long restaurantId, Address deliveryAddress) {
     Restaurant restaurant = restaurantRepository.findById(restaurantId).get();
+    Optional<Delivery> early = deliveryRepository.findById(orderId).filter(Delivery::isAwaitingOrderDetails);
+    if (early.isPresent()) {
+      // A ticket event arrived before the order's details. Schedule the delivery now if the ticket was accepted,
+      // but not if it was cancelled meanwhile.
+      Delivery delivery = early.get();
+      delivery.addOrderDetails(restaurantId, restaurant.getAddress(), deliveryAddress);
+      if (delivery.getState() == DeliveryState.PENDING && delivery.getReadyBy() != null)
+        schedule(delivery, delivery.getReadyBy());
+      return;
+    }
     deliveryRepository.save(Delivery.create(orderId, restaurantId, restaurant.getAddress(), deliveryAddress));
   }
 
   public void scheduleDelivery(long orderId, LocalDateTime readyBy) {
-    Delivery delivery = deliveryRepository.findById(orderId).get();
+    Optional<Delivery> delivery = deliveryRepository.findById(orderId);
+    if (!delivery.isPresent()) {
+      // The order's details travel on another channel and have not arrived yet: keep the ready-by time and
+      // schedule the delivery when they do
+      deliveryRepository.save(Delivery.awaitingOrderDetails(orderId, readyBy));
+      return;
+    }
+    if (delivery.get().isAwaitingOrderDetails()) {
+      // Still no addresses to give a courier: keep the latest ready-by time until the details arrive
+      delivery.get().noteReadyBy(readyBy);
+      return;
+    }
+    schedule(delivery.get(), readyBy);
+  }
 
+  private void schedule(Delivery delivery, LocalDateTime readyBy) {
     // Stupid implementation
 
     List<Courier> couriers = courierRepository.findAllAvailable();
@@ -51,7 +76,16 @@ public class DeliveryService {
   }
 
   public void cancelDelivery(long orderId) {
-    Delivery delivery = deliveryRepository.findById(orderId).get();
+    Optional<Delivery> existing = deliveryRepository.findById(orderId);
+    if (!existing.isPresent()) {
+      // The ticket was cancelled before the order's details arrived: record the cancellation so that they don't
+      // schedule the delivery when they do
+      Delivery cancelled = Delivery.awaitingOrderDetails(orderId, null);
+      cancelled.cancel();
+      deliveryRepository.save(cancelled);
+      return;
+    }
+    Delivery delivery = existing.get();
     Long assignedCourierId = delivery.getAssignedCourier();
     delivery.cancel();
     if (assignedCourierId != null) {

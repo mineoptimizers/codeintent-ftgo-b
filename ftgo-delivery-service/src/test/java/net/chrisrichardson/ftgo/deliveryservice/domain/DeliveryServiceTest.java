@@ -75,6 +75,97 @@ public class DeliveryServiceTest {
   }
 
   @Test
+  public void shouldScheduleDeliveryWhenTicketAcceptedBeforeOrderDetailsArrive() {
+    when(deliveryRepository.findById(ORDER_ID)).thenReturn(Optional.empty());
+
+    deliveryService.scheduleDelivery(ORDER_ID, READY_BY);
+
+    ArgumentCaptor<Delivery> arg = ArgumentCaptor.forClass(Delivery.class);
+    verify(deliveryRepository).save(arg.capture());
+    Delivery delivery = arg.getValue();
+    assertEquals(ORDER_ID, delivery.getId());
+    assertEquals(DeliveryState.PENDING, delivery.getState());
+    assertTrue(delivery.isAwaitingOrderDetails());
+
+    when(deliveryRepository.findById(ORDER_ID)).thenReturn(Optional.of(delivery));
+    when(restaurantRepository.findById(RESTAURANT_ID)).thenReturn(Optional.of(restaurant));
+    when(restaurant.getAddress()).thenReturn(DeliveryServiceTestData.PICKUP_ADDRESS);
+    when(courierRepository.findAllAvailable()).thenReturn(Collections.singletonList(courier));
+
+    deliveryService.createDelivery(ORDER_ID, RESTAURANT_ID, DeliveryServiceTestData.DELIVERY_ADDRESS);
+
+    assertEquals(DeliveryState.SCHEDULED, delivery.getState());
+    assertSame(courier.getId(), delivery.getAssignedCourier());
+    assertEquals(DeliveryServiceTestData.PICKUP_ADDRESS, delivery.getPickupAddress());
+    assertEquals(DeliveryServiceTestData.DELIVERY_ADDRESS, delivery.getDeliveryAddress());
+    assertEquals(2, courier.getPlan().getActions().size());
+  }
+
+  @Test
+  public void shouldWaitForOrderDetailsWhenTicketAcceptedAgainBeforeTheyArrive() {
+    Delivery delivery = Delivery.awaitingOrderDetails(ORDER_ID, READY_BY);
+    LocalDateTime laterReadyBy = READY_BY.plusMinutes(15);
+    when(deliveryRepository.findById(ORDER_ID)).thenReturn(Optional.of(delivery));
+    when(restaurantRepository.findById(RESTAURANT_ID)).thenReturn(Optional.of(restaurant));
+    when(restaurant.getAddress()).thenReturn(DeliveryServiceTestData.PICKUP_ADDRESS);
+    when(courierRepository.findAllAvailable()).thenReturn(Collections.singletonList(courier));
+
+    deliveryService.scheduleDelivery(ORDER_ID, laterReadyBy);
+
+    assertEquals(DeliveryState.PENDING, delivery.getState());
+    assertNull(delivery.getAssignedCourier());
+    assertTrue(courier.getPlan().getActions().isEmpty());
+
+    deliveryService.createDelivery(ORDER_ID, RESTAURANT_ID, DeliveryServiceTestData.DELIVERY_ADDRESS);
+
+    assertEquals(DeliveryState.SCHEDULED, delivery.getState());
+    assertEquals(laterReadyBy, delivery.getReadyBy());
+    List<Action> actions = courier.getPlan().getActions();
+    assertEquals(2, actions.size());
+    assertEquals(DeliveryServiceTestData.PICKUP_ADDRESS, actions.get(0).getAddress());
+    assertEquals(DeliveryServiceTestData.DELIVERY_ADDRESS, actions.get(1).getAddress());
+  }
+
+  @Test
+  public void shouldNotScheduleDeliveryCancelledBeforeOrderDetailsArrive() {
+    Delivery delivery = Delivery.awaitingOrderDetails(ORDER_ID, READY_BY);
+    when(deliveryRepository.findById(ORDER_ID)).thenReturn(Optional.of(delivery));
+    when(restaurantRepository.findById(RESTAURANT_ID)).thenReturn(Optional.of(restaurant));
+    when(restaurant.getAddress()).thenReturn(DeliveryServiceTestData.PICKUP_ADDRESS);
+    when(courierRepository.findAllAvailable()).thenReturn(Collections.singletonList(courier));
+
+    deliveryService.cancelDelivery(ORDER_ID);
+    deliveryService.createDelivery(ORDER_ID, RESTAURANT_ID, DeliveryServiceTestData.DELIVERY_ADDRESS);
+
+    assertEquals(DeliveryState.CANCELLED, delivery.getState());
+    assertNull(delivery.getAssignedCourier());
+    assertTrue(courier.getPlan().getActions().isEmpty());
+  }
+
+  @Test
+  public void shouldCancelDeliveryWhenTicketCancelledBeforeOrderDetailsArrive() {
+    when(deliveryRepository.findById(ORDER_ID)).thenReturn(Optional.empty());
+
+    deliveryService.cancelDelivery(ORDER_ID);
+
+    ArgumentCaptor<Delivery> arg = ArgumentCaptor.forClass(Delivery.class);
+    verify(deliveryRepository).save(arg.capture());
+    Delivery delivery = arg.getValue();
+    assertEquals(DeliveryState.CANCELLED, delivery.getState());
+
+    when(deliveryRepository.findById(ORDER_ID)).thenReturn(Optional.of(delivery));
+    when(restaurantRepository.findById(RESTAURANT_ID)).thenReturn(Optional.of(restaurant));
+    when(restaurant.getAddress()).thenReturn(DeliveryServiceTestData.PICKUP_ADDRESS);
+    when(courierRepository.findAllAvailable()).thenReturn(Collections.singletonList(courier));
+
+    deliveryService.createDelivery(ORDER_ID, RESTAURANT_ID, DeliveryServiceTestData.DELIVERY_ADDRESS);
+
+    assertEquals(DeliveryState.CANCELLED, delivery.getState());
+    assertNull(delivery.getAssignedCourier());
+    assertTrue(courier.getPlan().getActions().isEmpty());
+  }
+
+  @Test
   public void shouldScheduleDelivery() {
     Delivery delivery = Delivery.create(ORDER_ID, RESTAURANT_ID, DeliveryServiceTestData.PICKUP_ADDRESS, DeliveryServiceTestData.DELIVERY_ADDRESS);
 
