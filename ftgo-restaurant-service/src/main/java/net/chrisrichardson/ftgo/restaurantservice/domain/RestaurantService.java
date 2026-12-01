@@ -1,5 +1,8 @@
 package net.chrisrichardson.ftgo.restaurantservice.domain;
 
+import net.chrisrichardson.ftgo.common.Address;
+import net.chrisrichardson.ftgo.restaurantservice.events.RestaurantAddressUpdated;
+
 import net.chrisrichardson.ftgo.restaurantservice.events.RestaurantCreated;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +24,13 @@ public class RestaurantService {
     Restaurant restaurant = new Restaurant(request.getName(), request.getMenu());
     restaurantRepository.save(restaurant);
     restaurantDomainEventPublisher.publish(restaurant, Collections.singletonList(new RestaurantCreated(request.getName(), request.getAddress(), request.getMenu())));
+    return restaurant;
+  }
+
+  public Optional<Restaurant> updateAddress(long restaurantId, Address address) {
+    Optional<Restaurant> restaurant = restaurantRepository.findById(restaurantId);
+    restaurant.ifPresent(r -> restaurantDomainEventPublisher.publish(r,
+            Collections.singletonList(new RestaurantAddressUpdated(address))));
     return restaurant;
   }
 

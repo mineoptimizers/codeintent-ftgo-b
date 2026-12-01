@@ -11,6 +11,7 @@ import org.junit.Test;
 
 import java.util.Collections;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 
 public class RestaurantCreatedSerializationTest {
@@ -37,6 +38,18 @@ public class RestaurantCreatedSerializationTest {
             new RestaurantMenu(Collections.singletonList(CHICKEN_VINDALOO_MENU_ITEM)));
     String json = mapper.toJSON(event);
     assertNotNull(json);
+  }
+
+  @Test
+  public void shouldSerializeWithoutAddress() throws JSONException {
+
+    ValidatingJSONMapper mapper = ValidatingJSONMapper.forSchema("/ftgo-restaurant-service-api-spec/messages/RestaurantCreated.json");
+
+    RestaurantCreated event = new RestaurantCreated(AJANTA_RESTAURANT_NAME, null,
+            new RestaurantMenu(Collections.singletonList(CHICKEN_VINDALOO_MENU_ITEM)));
+    String json = mapper.toJSON(event);
+    assertNotNull(json);
+    assertFalse(json.contains("address"));
   }
 
 

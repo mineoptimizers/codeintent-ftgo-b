@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "properties": {
+    "address": {
+      "$ref": "Address.json"
+    }
+  },
+  "required": [
+    "address"
+  ],
+  "javaInterfaces": [
+    "io.eventuate.tram.events.common.DomainEvent"
+  ]
+}

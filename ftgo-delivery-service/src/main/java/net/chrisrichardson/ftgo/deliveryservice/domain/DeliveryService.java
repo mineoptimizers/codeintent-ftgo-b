@@ -3,15 +3,13 @@ package net.chrisrichardson.ftgo.deliveryservice.domain;
 import net.chrisrichardson.ftgo.common.Address;
 import net.chrisrichardson.ftgo.deliveryservice.api.web.ActionInfo;
 import net.chrisrichardson.ftgo.deliveryservice.api.web.DeliveryInfo;
+import net.chrisrichardson.ftgo.deliveryservice.api.web.DeliveryState;
 import net.chrisrichardson.ftgo.deliveryservice.api.web.DeliveryStatus;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
-import java.util.Random;
+import java.util.*;
 import java.util.stream.Collectors;
 
 public class DeliveryService {
@@ -37,12 +35,61 @@ public class DeliveryService {
   }
 
   public void scheduleDelivery(long orderId, LocalDateTime readyBy) {
-    Delivery delivery = deliveryRepository.findById(orderId).get();
+    long restaurantId = deliveryRepository.findRestaurantIdById(orderId).get();
 
+    // Lock the restaurant, then the delivery, so a concurrent address update or cancellation can't interleave
+    Address pickupAddress = restaurantRepository.findByIdForUpdate(restaurantId).map(Restaurant::getAddress).orElse(null);
+    Delivery delivery = deliveryRepository.findByIdForUpdate(orderId).get();
+    if (pickupAddress == null) {
+      // The restaurant has no address yet: hold the delivery until noteRestaurantAddress()
+      delivery.holdForPickupAddress(readyBy);
+      return;
+    }
+    delivery.notePickupAddress(pickupAddress);
+
+    Courier courier = courierRepository.findByIdForUpdate(chooseCourier()).get();
+    assignCourier(delivery, courier, readyBy);
+  }
+
+  public void noteRestaurantAddress(long restaurantId, Address address) {
+    Restaurant restaurant = restaurantRepository.findByIdForUpdate(restaurantId).get();
+    restaurant.noteAddress(address);
+
+    List<Delivery> deliveries = new ArrayList<>();
+    for (long deliveryId : deliveryRepository.findIdsByRestaurantIdAndStateIn(restaurantId, Arrays.asList(DeliveryState.PENDING, DeliveryState.SCHEDULED)))
+      deliveryRepository.findByIdForUpdate(deliveryId).ifPresent(deliveries::add);
+
+    // Held deliveries get a courier; scheduled ones keep theirs. Lock the couriers in id order.
+    Map<Long, Long> courierIds = new HashMap<>();
+    for (Delivery delivery : deliveries) {
+      if (delivery.getState() == DeliveryState.SCHEDULED && delivery.getAssignedCourier() != null)
+        courierIds.put(delivery.getId(), delivery.getAssignedCourier());
+      else if (delivery.isHeldForPickupAddress())
+        courierIds.put(delivery.getId(), chooseCourier());
+    }
+    Map<Long, Courier> couriers = new HashMap<>();
+    for (long courierId : new TreeSet<>(courierIds.values()))
+      couriers.put(courierId, courierRepository.findByIdForUpdate(courierId).get());
+
+    for (Delivery delivery : deliveries) {
+      boolean held = delivery.isHeldForPickupAddress();
+      delivery.notePickupAddress(address);
+      Courier courier = couriers.get(courierIds.get(delivery.getId()));
+      if (held)
+        assignCourier(delivery, courier, delivery.getReadyBy());
+      else if (courier != null)
+        // Scheduled but not yet picked up: the courier goes to the new address too
+        courier.changePickupAddress(delivery.getId(), address);
+    }
+  }
+
+  private long chooseCourier() {
     // Stupid implementation
+    List<Long> courierIds = courierRepository.findAllAvailableIds();
+    return courierIds.get(random.nextInt(courierIds.size()));
+  }
 
-    List<Courier> couriers = courierRepository.findAllAvailable();
-    Courier courier = couriers.get(random.nextInt(couriers.size()));
+  private void assignCourier(Delivery delivery, Courier courier, LocalDateTime readyBy) {
     courier.addAction(Action.makePickup(delivery.getId(), delivery.getPickupAddress(), readyBy));
     courier.addAction(Action.makeDropoff(delivery.getId(), delivery.getDeliveryAddress(), readyBy.plusMinutes(30)));
 
@@ -51,11 +98,15 @@ public class DeliveryService {
   }
 
   public void cancelDelivery(long orderId) {
-    Delivery delivery = deliveryRepository.findById(orderId).get();
+    long restaurantId = deliveryRepository.findRestaurantIdById(orderId).get();
+
+    // Same lock order as scheduleDelivery() and noteRestaurantAddress(): restaurant, delivery, courier
+    restaurantRepository.findByIdForUpdate(restaurantId);
+    Delivery delivery = deliveryRepository.findByIdForUpdate(orderId).get();
     Long assignedCourierId = delivery.getAssignedCourier();
     delivery.cancel();
     if (assignedCourierId != null) {
-      Courier courier = courierRepository.findById(assignedCourierId).get();
+      Courier courier = courierRepository.findByIdForUpdate(assignedCourierId).get();
       courier.cancelDelivery(delivery.getId());
     }
 

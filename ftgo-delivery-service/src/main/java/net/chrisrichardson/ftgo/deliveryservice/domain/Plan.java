@@ -1,5 +1,8 @@
 package net.chrisrichardson.ftgo.deliveryservice.domain;
 
+import net.chrisrichardson.ftgo.common.Address;
+import net.chrisrichardson.ftgo.deliveryservice.api.web.DeliveryActionType;
+
 import javax.persistence.ElementCollection;
 import java.util.LinkedList;
 import java.util.List;
@@ -16,6 +19,12 @@ public class Plan {
 
   public void removeDelivery(long deliveryId) {
     actions = actions.stream().filter(action -> !action.actionFor(deliveryId)).collect(Collectors.toList());
+  }
+
+  public void changeAddress(long deliveryId, DeliveryActionType type, Address address) {
+    actions = actions.stream()
+            .map(action -> action.actionFor(deliveryId) && action.getType() == type ? action.withAddress(address) : action)
+            .collect(Collectors.toList());
   }
 
   public List<Action> getActions() {
