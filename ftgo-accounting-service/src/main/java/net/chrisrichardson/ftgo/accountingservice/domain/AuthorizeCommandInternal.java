@@ -7,6 +7,7 @@ public class AuthorizeCommandInternal implements AccountCommand, Command {
   private String consumerId;
   private String orderId;
   private Money orderTotal;
+  private String paymentToken;
 
   public String getOrderId() {
     return orderId;
@@ -20,6 +21,11 @@ public class AuthorizeCommandInternal implements AccountCommand, Command {
     this.consumerId = consumerId;
     this.orderId = orderId;
     this.orderTotal = orderTotal;
+  }
+
+  public AuthorizeCommandInternal(String consumerId, String orderId, Money orderTotal, String paymentToken) {
+    this(consumerId, orderId, orderTotal);
+    this.paymentToken = paymentToken;
   }
 
   private AuthorizeCommandInternal() {
@@ -39,5 +45,13 @@ public class AuthorizeCommandInternal implements AccountCommand, Command {
 
   public void setOrderTotal(Money orderTotal) {
     this.orderTotal = orderTotal;
+  }
+
+  public String getPaymentToken() {
+    return paymentToken;
+  }
+
+  public void setPaymentToken(String paymentToken) {
+    this.paymentToken = paymentToken;
   }
 }

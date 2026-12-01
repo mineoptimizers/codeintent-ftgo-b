@@ -17,10 +17,13 @@ import java.util.Optional;
 
 import static net.chrisrichardson.ftgo.orderservice.OrderDetailsMother.CHICKEN_VINDALOO_MENU_ITEMS_AND_QUANTITIES;
 import static net.chrisrichardson.ftgo.orderservice.OrderDetailsMother.CHICKEN_VINDALOO_ORDER_DETAILS;
+import static net.chrisrichardson.ftgo.orderservice.OrderDetailsMother.CHICKEN_VINDALOO_ORDER_DETAILS_WITH_PAYMENT;
+import static net.chrisrichardson.ftgo.orderservice.OrderDetailsMother.PAYMENT_INFORMATION;
 import static net.chrisrichardson.ftgo.orderservice.OrderDetailsMother.CONSUMER_ID;
 import static net.chrisrichardson.ftgo.orderservice.OrderDetailsMother.ORDER_ID;
 import static net.chrisrichardson.ftgo.orderservice.RestaurantMother.AJANTA_ID;
 import static net.chrisrichardson.ftgo.orderservice.RestaurantMother.AJANTA_RESTAURANT;
+import static org.junit.Assert.assertEquals;
 import static org.mockito.Matchers.same;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.mock;
@@ -75,6 +78,25 @@ public class OrderServiceTest {
             Collections.singletonList(new OrderCreatedEvent(CHICKEN_VINDALOO_ORDER_DETAILS, OrderDetailsMother.DELIVERY_ADDRESS, RestaurantMother.AJANTA_RESTAURANT_NAME)));
 
     verify(sagaInstanceFactory).create(createOrderSaga, new CreateOrderSagaState(ORDER_ID, CHICKEN_VINDALOO_ORDER_DETAILS));
+  }
+
+  @Test
+  public void shouldCreateOrderWithPaymentInformation() {
+    when(restaurantRepository.findById(AJANTA_ID)).thenReturn(Optional.of(AJANTA_RESTAURANT));
+    when(orderRepository.save(any(Order.class))).then(invocation -> {
+      Order order = (Order) invocation.getArguments()[0];
+      order.setId(ORDER_ID);
+      return order;
+    });
+
+    Order order = orderService.createOrder(CONSUMER_ID, AJANTA_ID, OrderDetailsMother.DELIVERY_INFORMATION, PAYMENT_INFORMATION, CHICKEN_VINDALOO_MENU_ITEMS_AND_QUANTITIES);
+
+    assertEquals(PAYMENT_INFORMATION, order.getPaymentInformation());
+
+    verify(orderAggregateEventPublisher).publish(order,
+            Collections.singletonList(new OrderCreatedEvent(CHICKEN_VINDALOO_ORDER_DETAILS_WITH_PAYMENT, OrderDetailsMother.DELIVERY_ADDRESS, RestaurantMother.AJANTA_RESTAURANT_NAME)));
+
+    verify(sagaInstanceFactory).create(createOrderSaga, new CreateOrderSagaState(ORDER_ID, CHICKEN_VINDALOO_ORDER_DETAILS_WITH_PAYMENT));
   }
 
   // TODO write tests for other methods

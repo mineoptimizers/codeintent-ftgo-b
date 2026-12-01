@@ -15,6 +15,8 @@ public class OrderDetails {
   private long restaurantId;
   private long consumerId;
 
+  private PaymentInformation paymentInformation;
+
   private OrderDetails() {
   }
 
@@ -31,6 +33,11 @@ public class OrderDetails {
     this.restaurantId = restaurantId;
     this.lineItems = lineItems;
     this.orderTotal = orderTotal;
+  }
+
+  public OrderDetails(long consumerId, long restaurantId, List<OrderLineItem> lineItems, Money orderTotal, PaymentInformation paymentInformation) {
+    this(consumerId, restaurantId, lineItems, orderTotal);
+    this.paymentInformation = paymentInformation;
   }
 
   @Override
@@ -62,6 +69,14 @@ public class OrderDetails {
 
   public void setConsumerId(long consumerId) {
     this.consumerId = consumerId;
+  }
+
+  public PaymentInformation getPaymentInformation() {
+    return paymentInformation;
+  }
+
+  public void setPaymentInformation(PaymentInformation paymentInformation) {
+    this.paymentInformation = paymentInformation;
   }
 
   @Override
