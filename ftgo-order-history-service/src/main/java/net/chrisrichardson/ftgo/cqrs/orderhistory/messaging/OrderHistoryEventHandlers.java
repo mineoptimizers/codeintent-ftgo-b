@@ -66,18 +66,27 @@ public class OrderHistoryEventHandlers {
 
   public void handleOrderRejected(DomainEventEnvelope<OrderRejected> dee) {
     logger.debug("handleOrderRejected called {}", dee);
-    boolean result = orderHistoryDao.updateOrderState(dee.getAggregateId(), OrderState.REJECTED, makeSourceEvent(dee));
+    OrderRejected event = dee.getEvent();
+    // Orders rejected before approval never had an OrderCreatedEvent, so record the whole order from this event
+    boolean result = event.getOrderDetails() != null
+            ? orderHistoryDao.addOrder(makeOrder(dee.getAggregateId(), event.getOrderDetails(), event.getRestaurantName(),
+                    OrderState.REJECTED), makeSourceEvent(dee))
+            : orderHistoryDao.updateOrderState(dee.getAggregateId(), OrderState.REJECTED, makeSourceEvent(dee));
     logger.debug("handleOrderRejected result {} {}", dee, result);
   }
 
   private Order makeOrder(String orderId, OrderCreatedEvent event) {
+    return makeOrder(orderId, event.getOrderDetails(), event.getRestaurantName(), OrderState.APPROVAL_PENDING);
+  }
+
+  private Order makeOrder(String orderId, OrderDetails orderDetails, String restaurantName, OrderState state) {
     return new Order(orderId,
-            Long.toString(event.getOrderDetails().getConsumerId()),
-            OrderState.APPROVAL_PENDING,
-            event.getOrderDetails().getLineItems(),
-            event.getOrderDetails().getOrderTotal(),
-            event.getOrderDetails().getRestaurantId(),
-            event.getRestaurantName());
+            Long.toString(orderDetails.getConsumerId()),
+            state,
+            orderDetails.getLineItems(),
+            orderDetails.getOrderTotal(),
+            orderDetails.getRestaurantId(),
+            restaurantName);
   }
 
   public void handleDeliveryPickedUp(DomainEventEnvelope<DeliveryPickedUp>

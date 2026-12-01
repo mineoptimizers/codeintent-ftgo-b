@@ -33,12 +33,29 @@ public class DeliveryService {
 
   public void createDelivery(long orderId, long restaurantId, Address deliveryAddress) {
     Restaurant restaurant = restaurantRepository.findById(restaurantId).get();
+    Optional<Delivery> acceptedEarly = deliveryRepository.findById(orderId).filter(Delivery::isAwaitingOrderDetails);
+    if (acceptedEarly.isPresent()) {
+      // The ticket was accepted before the order's details arrived: schedule the delivery now
+      Delivery delivery = acceptedEarly.get();
+      delivery.addOrderDetails(restaurantId, restaurant.getAddress(), deliveryAddress);
+      schedule(delivery, delivery.getReadyBy());
+      return;
+    }
     deliveryRepository.save(Delivery.create(orderId, restaurantId, restaurant.getAddress(), deliveryAddress));
   }
 
   public void scheduleDelivery(long orderId, LocalDateTime readyBy) {
-    Delivery delivery = deliveryRepository.findById(orderId).get();
+    Optional<Delivery> delivery = deliveryRepository.findById(orderId);
+    if (!delivery.isPresent()) {
+      // The order's details travel on another channel and have not arrived yet: keep the ready-by time and
+      // schedule the delivery when they do
+      deliveryRepository.save(Delivery.awaitingOrderDetails(orderId, readyBy));
+      return;
+    }
+    schedule(delivery.get(), readyBy);
+  }
 
+  private void schedule(Delivery delivery, LocalDateTime readyBy) {
     // Stupid implementation
 
     List<Courier> couriers = courierRepository.findAllAvailable();

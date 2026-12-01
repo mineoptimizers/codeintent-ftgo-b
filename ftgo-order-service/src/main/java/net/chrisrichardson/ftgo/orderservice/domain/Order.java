@@ -7,6 +7,8 @@ import net.chrisrichardson.ftgo.common.UnsupportedStateTransitionException;
 import net.chrisrichardson.ftgo.orderservice.api.events.*;
 
 import javax.persistence.*;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import static net.chrisrichardson.ftgo.orderservice.api.events.OrderState.APPROVED;
@@ -24,12 +26,8 @@ public class Order {
   public static ResultWithDomainEvents<Order, OrderDomainEvent>
   createOrder(long consumerId, Restaurant restaurant, DeliveryInformation deliveryInformation, List<OrderLineItem> orderLineItems) {
     Order order = new Order(consumerId, restaurant.getId(), deliveryInformation, orderLineItems);
-    List<OrderDomainEvent> events = singletonList(new OrderCreatedEvent(
-            new OrderDetails(consumerId, restaurant.getId(), orderLineItems,
-                    order.getOrderTotal()),
-            deliveryInformation.getDeliveryAddress(),
-            restaurant.getName()));
-    return new ResultWithDomainEvents<>(order, events);
+    // OrderCreatedEvent is published by noteApproved(), once the order has been approved
+    return new ResultWithDomainEvents<>(order, Collections.<OrderDomainEvent>emptyList());
   }
 
   @Id
@@ -114,22 +112,32 @@ public class Order {
     }
   }
 
-  public List<OrderDomainEvent> noteApproved() {
+  public List<OrderDomainEvent> noteApproved(Restaurant restaurant) {
     switch (state) {
       case APPROVAL_PENDING:
         this.state = APPROVED;
-        return singletonList(new OrderAuthorized());
+        return Arrays.asList(makeOrderCreatedEvent(restaurant), new OrderAuthorized());
       default:
         throw new UnsupportedStateTransitionException(state);
     }
 
   }
 
-  public List<OrderDomainEvent> noteRejected() {
+  private OrderCreatedEvent makeOrderCreatedEvent(Restaurant restaurant) {
+    return new OrderCreatedEvent(
+            new OrderDetails(consumerId, restaurantId, getLineItems(), getOrderTotal()),
+            deliveryInformation.getDeliveryAddress(),
+            restaurant.getName());
+  }
+
+  public List<OrderDomainEvent> noteRejected(Restaurant restaurant) {
     switch (state) {
       case APPROVAL_PENDING:
         this.state = REJECTED;
-        return singletonList(new OrderRejected());
+        // No OrderCreatedEvent was published for this order, so the rejection carries its details
+        return singletonList(new OrderRejected(
+                new OrderDetails(consumerId, restaurantId, getLineItems(), getOrderTotal()),
+                restaurant.getName()));
 
       default:
         throw new UnsupportedStateTransitionException(state);

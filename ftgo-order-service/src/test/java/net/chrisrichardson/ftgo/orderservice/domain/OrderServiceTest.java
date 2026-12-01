@@ -4,6 +4,7 @@ import io.eventuate.tram.events.publisher.DomainEventPublisher;
 import io.eventuate.tram.sagas.orchestration.SagaInstanceFactory;
 import net.chrisrichardson.ftgo.orderservice.OrderDetailsMother;
 import net.chrisrichardson.ftgo.orderservice.RestaurantMother;
+import net.chrisrichardson.ftgo.orderservice.api.events.OrderAuthorized;
 import net.chrisrichardson.ftgo.orderservice.api.events.OrderCreatedEvent;
 import net.chrisrichardson.ftgo.orderservice.sagas.cancelorder.CancelOrderSaga;
 import net.chrisrichardson.ftgo.orderservice.sagas.createorder.CreateOrderSaga;
@@ -12,6 +13,7 @@ import net.chrisrichardson.ftgo.orderservice.sagas.reviseorder.ReviseOrderSaga;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Optional;
 
@@ -71,10 +73,23 @@ public class OrderServiceTest {
 
     verify(orderRepository).save(same(order));
 
-    verify(orderAggregateEventPublisher).publish(order,
-            Collections.singletonList(new OrderCreatedEvent(CHICKEN_VINDALOO_ORDER_DETAILS, OrderDetailsMother.DELIVERY_ADDRESS, RestaurantMother.AJANTA_RESTAURANT_NAME)));
+    verify(orderAggregateEventPublisher).publish(order, Collections.emptyList());
 
     verify(sagaInstanceFactory).create(createOrderSaga, new CreateOrderSagaState(ORDER_ID, CHICKEN_VINDALOO_ORDER_DETAILS));
+  }
+
+  @Test
+  public void shouldPublishOrderCreatedEventWhenApproved() {
+    Order order = Order.createOrder(CONSUMER_ID, AJANTA_RESTAURANT, OrderDetailsMother.DELIVERY_INFORMATION, OrderDetailsMother.chickenVindalooLineItems()).result;
+    order.setId(ORDER_ID);
+    when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order));
+    when(restaurantRepository.findById(AJANTA_ID)).thenReturn(Optional.of(AJANTA_RESTAURANT));
+
+    orderService.approveOrder(ORDER_ID);
+
+    verify(orderAggregateEventPublisher).publish(order,
+            Arrays.asList(new OrderCreatedEvent(CHICKEN_VINDALOO_ORDER_DETAILS, OrderDetailsMother.DELIVERY_ADDRESS, RestaurantMother.AJANTA_RESTAURANT_NAME),
+                    new OrderAuthorized()));
   }
 
   // TODO write tests for other methods
