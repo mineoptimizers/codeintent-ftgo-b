@@ -14,6 +14,7 @@ import org.springframework.cloud.contract.verifier.messaging.boot.AutoConfigureM
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.junit4.SpringRunner;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Collections;
 
@@ -40,8 +41,10 @@ public abstract class MessagingBase {
   @Before
   public void setup() {
      reset(kitchenService);
+     Ticket ticket = new Ticket(1L, 99L, new TicketDetails(Collections.emptyList()));
+     ReflectionTestUtils.setField(ticket, "id", 99L);
      when(kitchenService.createTicket(eq(1L), eq(99L), any(TicketDetails.class)))
-             .thenReturn(new Ticket(1L, 99L, new TicketDetails(Collections.emptyList())));
+             .thenReturn(ticket);
   }
 
 }

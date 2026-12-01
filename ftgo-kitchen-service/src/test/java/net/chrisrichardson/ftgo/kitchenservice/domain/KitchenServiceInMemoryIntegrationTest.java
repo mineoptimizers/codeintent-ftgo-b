@@ -29,6 +29,9 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+
 @RunWith(SpringRunner.class)
 @SpringBootTest(classes = KitchenServiceInMemoryIntegrationTest.TestConfiguration.class,
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -67,6 +70,12 @@ public class KitchenServiceInMemoryIntegrationTest {
   @Autowired
   private RestaurantRepository restaurantRepository;
 
+  @Autowired
+  private KitchenService kitchenService;
+
+  @Autowired
+  private TicketRepository ticketRepository;
+
   @Test
   public void shouldCreateTicket() {
 
@@ -87,6 +96,17 @@ public class KitchenServiceInMemoryIntegrationTest {
 
     testMessageConsumer.assertHasReplyTo(messageId);
 
+  }
+
+  @Test
+  public void shouldGiveTicketItsOwnId() {
+    long orderId = 1001;
+
+    Ticket ticket = kitchenService.createTicket(1L, orderId, new TicketDetails(Collections.emptyList()));
+
+    assertNotNull(ticket.getId());
+    Ticket saved = ticketRepository.findById(ticket.getId()).get();
+    assertEquals(Long.valueOf(orderId), saved.getOrderId());
   }
 
   private Map<String, String> withSagaCommandHeaders() {
