@@ -11,6 +11,7 @@ import org.springframework.http.converter.json.MappingJackson2HttpMessageConvert
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.test.web.servlet.setup.StandaloneMockMvcBuilder;
 
+import java.util.Collections;
 import java.util.Optional;
 
 import static io.restassured.module.mockmvc.RestAssuredMockMvc.given;
@@ -61,6 +62,36 @@ public class OrderControllerTest {
             get("/orders/1").
     then().
             statusCode(404)
+    ;
+  }
+
+  @Test
+  public void shouldFindOrdersByRestaurantName() {
+    when(orderRepository.findByRestaurantName("Ajanta")).thenReturn(Collections.singletonList(CHICKEN_VINDALOO_ORDER));
+
+    given().
+            standaloneSetup(configureControllers(orderController)).
+    when().
+            get("/orders?restaurantName=Ajanta").
+    then().
+            statusCode(200).
+            body("size()", equalTo(1)).
+            body("[0].orderId", equalTo(new Long(OrderDetailsMother.ORDER_ID).intValue())).
+            body("[0].state", equalTo(OrderDetailsMother.CHICKEN_VINDALOO_ORDER_STATE.name()))
+    ;
+  }
+
+  @Test
+  public void shouldFindNoOrdersForUnknownRestaurantName() {
+    when(orderRepository.findByRestaurantName("Unknown")).thenReturn(Collections.emptyList());
+
+    given().
+            standaloneSetup(configureControllers(orderController)).
+    when().
+            get("/orders?restaurantName=Unknown").
+    then().
+            statusCode(200).
+            body("size()", equalTo(0))
     ;
   }
 
