@@ -7,7 +7,7 @@ org.springframework.cloud.contract.spec.Contract.make {
         messageBody([
             consumerId: 1511300065921L,
             orderId: 1,
-            orderTotal: "61.70"
+            orderTotal: 61.70
         ])
         messageHeaders {
         }

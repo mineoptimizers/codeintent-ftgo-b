@@ -65,6 +65,10 @@ public class Money {
     return amount.compareTo(other.amount) >= 0;
   }
 
+  public BigDecimal asBigDecimal() {
+    return amount;
+  }
+
   public String asString() {
     return amount.toPlainString();
   }

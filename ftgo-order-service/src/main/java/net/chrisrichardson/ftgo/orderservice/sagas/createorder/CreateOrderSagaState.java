@@ -97,12 +97,12 @@ public class CreateOrderSagaState {
     ValidateOrderByConsumer x = new ValidateOrderByConsumer();
     x.setConsumerId(getOrderDetails().getConsumerId());
     x.setOrderId(getOrderId());
-    x.setOrderTotal(getOrderDetails().getOrderTotal().asString());
+    x.setOrderTotal(getOrderDetails().getOrderTotal().asBigDecimal());
     return x;
   }
 
   AuthorizeCommand makeAuthorizeCommand() {
-    return new AuthorizeCommand().withConsumerId(getOrderDetails().getConsumerId()).withOrderId(getOrderId()).withOrderTotal(getOrderDetails().getOrderTotal().asString());
+    return new AuthorizeCommand().withConsumerId(getOrderDetails().getConsumerId()).withOrderId(getOrderId()).withOrderTotal(getOrderDetails().getOrderTotal().asBigDecimal());
   }
 
   ApproveOrderCommand makeApproveOrderCommand() {

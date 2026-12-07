@@ -1,8 +1,10 @@
 package net.chrisrichardson.ftgo.endtoendtests;
 
 import com.jayway.restassured.RestAssured;
+import com.jayway.restassured.config.JsonConfig;
 import com.jayway.restassured.config.ObjectMapperConfig;
 import com.jayway.restassured.config.RestAssuredConfig;
+import com.jayway.restassured.path.json.config.JsonPathConfig;
 import io.eventuate.common.json.mapper.JSonMapper;
 import io.eventuate.util.test.async.UrlTesting;
 import net.chrisrichardson.ftgo.apis.model.consumerservice.CreateConsumerRequest;
@@ -25,6 +27,7 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Collections;
 
@@ -120,7 +123,7 @@ public class EndToEndTests {
 
     RestAssured.config = RestAssuredConfig.config().objectMapperConfig(new ObjectMapperConfig().jackson2ObjectMapperFactory(
             (aClass, s) -> JSonMapper.objectMapper
-    ));
+    )).jsonConfig(JsonConfig.jsonConfig().numberReturnType(JsonPathConfig.NumberReturnType.BIG_DECIMAL));
 
   }
 
@@ -167,14 +170,15 @@ public class EndToEndTests {
 
   private void verifyOrderRevised(int orderId) {
     Eventually.eventually(String.format("verifyOrderRevised state %s", orderId), () -> {
-      String orderTotal = given().
+      Object orderTotal = given().
               when().
               get(baseUrl(orderPort, "orders", Integer.toString(orderId))).
               then().
               statusCode(200)
               .extract().
                       path("orderTotal");
-      assertEquals(priceOfChickenVindaloo.multiply(revisedQuantityOfChickenVindaloo).asString(), orderTotal);
+      assertThat(new BigDecimal(String.valueOf(orderTotal)))
+              .isEqualByComparingTo(priceOfChickenVindaloo.multiply(revisedQuantityOfChickenVindaloo).asBigDecimal());
     });
     Eventually.eventually(String.format("verifyOrderRevised state %s", orderId), () -> {
       String state = given().
@@ -285,7 +289,7 @@ public class EndToEndTests {
                     new RestaurantMenu().addMenuItemsItem(
                             new MenuItem().id(CHICKED_VINDALOO_MENU_ITEM_ID)
                                     .name("Chicken Vindaloo")
-                                    .price(priceOfChickenVindaloo.asString())));
+                                    .price(priceOfChickenVindaloo.asBigDecimal())));
     Integer restaurantId =
             given().
                     body(request).

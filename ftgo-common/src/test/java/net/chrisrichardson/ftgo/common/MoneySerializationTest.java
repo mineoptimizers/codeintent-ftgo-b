@@ -61,14 +61,14 @@ public class MoneySerializationTest {
   public void shouldSer() {
     Money price = new Money("12.34");
     MoneyContainer mc = new MoneyContainer(price);
-    assertEquals("{\"price\":\"12.34\"}", JSonMapper.toJson(mc));
+    assertEquals("{\"price\":12.34}", JSonMapper.toJson(mc));
   }
 
   @Test
   public void shouldDe() {
     Money price = new Money("12.34");
     MoneyContainer mc = new MoneyContainer(price);
-    assertEquals(mc, JSonMapper.fromJson("{\"price\":\"12.34\"}", MoneyContainer.class));
+    assertEquals(mc, JSonMapper.fromJson("{\"price\":12.34}", MoneyContainer.class));
   }
 
   @Test
