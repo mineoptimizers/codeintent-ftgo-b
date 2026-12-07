@@ -19,6 +19,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.junit4.SpringRunner;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
@@ -49,6 +50,7 @@ public abstract class DeliveryserviceMessagingBase {
 
   protected void ticketAcceptedEvent() {
     Ticket ticket = new Ticket(101L, 99L, new TicketDetails(Collections.emptyList()));
+    ReflectionTestUtils.setField(ticket, "id", 99L);
     ticketDomainEventPublisher.publish(ticket,
             Collections.singletonList(new TicketAcceptedEvent(LocalDateTime.now())));
   }

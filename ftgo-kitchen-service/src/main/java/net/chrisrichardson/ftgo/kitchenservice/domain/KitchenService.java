@@ -33,8 +33,8 @@ public class KitchenService {
     restaurant.reviseMenu(revisedMenu);
   }
 
-  public Ticket createTicket(long restaurantId, Long ticketId, TicketDetails ticketDetails) {
-    ResultWithDomainEvents<Ticket, TicketDomainEvent> rwe = Ticket.create(restaurantId, ticketId, ticketDetails);
+  public Ticket createTicket(long restaurantId, Long orderId, TicketDetails ticketDetails) {
+    ResultWithDomainEvents<Ticket, TicketDomainEvent> rwe = Ticket.create(restaurantId, orderId, ticketDetails);
     ticketRepository.save(rwe.result);
     domainEventPublisher.publish(rwe.result, rwe.events);
     return rwe.result;

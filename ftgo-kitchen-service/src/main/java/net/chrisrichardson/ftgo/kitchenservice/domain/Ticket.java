@@ -24,7 +24,10 @@ import static java.util.Collections.singletonList;
 public class Ticket {
 
   @Id
+  @GeneratedValue
   private Long id;
+
+  private Long orderId;
 
   @Enumerated(EnumType.STRING)
   private TicketState state;
@@ -43,16 +46,16 @@ public class Ticket {
   private LocalDateTime pickedUpTime;
   private LocalDateTime readyForPickupTime;
 
-  public static ResultWithDomainEvents<Ticket, TicketDomainEvent> create(long restaurantId, Long id, TicketDetails details) {
-    return new ResultWithDomainEvents<>(new Ticket(restaurantId, id, details));
+  public static ResultWithDomainEvents<Ticket, TicketDomainEvent> create(long restaurantId, Long orderId, TicketDetails details) {
+    return new ResultWithDomainEvents<>(new Ticket(restaurantId, orderId, details));
   }
 
   private Ticket() {
   }
 
-  public Ticket(long restaurantId, Long id, TicketDetails details) {
+  public Ticket(long restaurantId, Long orderId, TicketDetails details) {
     this.restaurantId = restaurantId;
-    this.id = id;
+    this.orderId = orderId;
     this.state = TicketState.CREATE_PENDING;
     this.lineItems = details.getLineItems();
   }
@@ -151,6 +154,10 @@ public class Ticket {
 
   public Long getId() {
     return id;
+  }
+
+  public Long getOrderId() {
+    return orderId;
   }
 
   public List<TicketDomainEvent> confirmCancel() {
