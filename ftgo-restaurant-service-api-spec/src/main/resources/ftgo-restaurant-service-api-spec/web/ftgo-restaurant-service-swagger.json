@@ -139,6 +139,9 @@
           "type": "integer",
           "format": "int64"
         },
+        "menu": {
+          "$ref": "#/definitions/RestaurantMenu"
+        },
         "name": {
           "type": "string"
         }

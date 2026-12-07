@@ -3,7 +3,6 @@ package net.chrisrichardson.ftgo.restaurantservice.web;
 import net.chrisrichardson.ftgo.restaurantservice.domain.Restaurant;
 import net.chrisrichardson.ftgo.restaurantservice.domain.RestaurantService;
 import net.chrisrichardson.ftgo.restaurantservice.domain.CreateRestaurantRequest;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -12,8 +11,11 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping(path = "/restaurants")
 public class RestaurantController {
 
-  @Autowired
   private RestaurantService restaurantService;
+
+  public RestaurantController(RestaurantService restaurantService) {
+    this.restaurantService = restaurantService;
+  }
 
   @RequestMapping(method = RequestMethod.POST)
   public CreateRestaurantResponse create(@RequestBody CreateRestaurantRequest request) {
@@ -29,7 +31,7 @@ public class RestaurantController {
   }
 
   private GetRestaurantResponse makeGetRestaurantResponse(Restaurant r) {
-    return new GetRestaurantResponse(r.getId(), r.getName());
+    return new GetRestaurantResponse(r.getId(), r.getName(), r.getMenu());
   }
 
 
