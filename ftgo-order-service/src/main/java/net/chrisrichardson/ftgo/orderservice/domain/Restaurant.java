@@ -4,6 +4,8 @@ import net.chrisrichardson.ftgo.kitchenservice.api.TicketDetails;
 import net.chrisrichardson.ftgo.orderservice.api.events.OrderDomainEvent;
 
 import javax.persistence.*;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,7 +33,8 @@ public class Restaurant {
   }
 
   public List<OrderDomainEvent> reviseMenu(List<MenuItem> revisedMenu) {
-    throw new UnsupportedOperationException();
+    this.menuItems = new ArrayList<>(revisedMenu);
+    return Collections.emptyList();
   }
 
   public void verifyRestaurantDetails(TicketDetails ticketDetails) {

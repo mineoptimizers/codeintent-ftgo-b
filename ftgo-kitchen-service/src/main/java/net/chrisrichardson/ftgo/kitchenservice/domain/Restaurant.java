@@ -11,6 +11,8 @@ import javax.persistence.Embedded;
 import javax.persistence.Entity;
 import javax.persistence.Id;
 import javax.persistence.Table;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 @Entity
@@ -35,7 +37,12 @@ public class Restaurant {
   }
 
   public List<DomainEvent> reviseMenu(RestaurantMenu revisedMenu) {
-    throw new UnsupportedOperationException();
+    this.menuItems = new ArrayList<>(revisedMenu.getMenuItems());
+    return Collections.emptyList();
+  }
+
+  public List<MenuItem> getMenuItems() {
+    return menuItems;
   }
 
   public void verifyRestaurantDetails(TicketDetails ticketDetails) {

@@ -180,10 +180,10 @@ public class OrderService {
   }
 
   public void reviseMenu(long id, List<MenuItem> menuItems) {
-    restaurantRepository.findById(id).map(restaurant -> {
-      List<OrderDomainEvent> events = restaurant.reviseMenu(menuItems);
-      return restaurant;
-    }).orElseThrow(RuntimeException::new);
+    Restaurant restaurant = restaurantRepository.findById(id)
+            .orElseThrow(() -> new RestaurantNotFoundException(id));
+    restaurant.reviseMenu(menuItems);
+    restaurantRepository.save(restaurant);
   }
 
 }
