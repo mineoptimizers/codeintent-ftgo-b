@@ -2,11 +2,14 @@ package net.chrisrichardson.ftgo.orderservice.grpc;
 
 import io.grpc.Server;
 import io.grpc.ServerBuilder;
+import io.grpc.Status;
 import io.grpc.stub.StreamObserver;
 import net.chrisrichardson.ftgo.common.Address;
 import net.chrisrichardson.ftgo.orderservice.domain.DeliveryInformation;
+import net.chrisrichardson.ftgo.orderservice.domain.InvalidMenuItemIdException;
 import net.chrisrichardson.ftgo.orderservice.domain.Order;
 import net.chrisrichardson.ftgo.orderservice.domain.OrderService;
+import net.chrisrichardson.ftgo.orderservice.domain.RestaurantNotFoundException;
 import net.chrisrichardson.ftgo.orderservice.web.MenuItemIdAndQuantity;
 import org.apache.commons.lang.StringUtils;
 import org.slf4j.Logger;
@@ -56,11 +59,20 @@ public class OrderServiceServer {
     @Override
     public void createOrder(CreateOrderRequest req, StreamObserver<CreateOrderReply> responseObserver) {
       List<LineItem> lineItemsList = req.getLineItemsList();
-      Order order = orderService.createOrder(req.getConsumerId(),
-              req.getRestaurantId(),
-              new DeliveryInformation(LocalDateTime.parse(req.getDeliveryTime(), DateTimeFormatter.ISO_LOCAL_DATE_TIME), makeAddress(req.getDeliveryAddress())),
-              lineItemsList.stream().map(x -> new MenuItemIdAndQuantity(x.getMenuItemId(), x.getQuantity())).collect(toList())
-      );
+      Order order;
+      try {
+        order = orderService.createOrder(req.getConsumerId(),
+                req.getRestaurantId(),
+                new DeliveryInformation(LocalDateTime.parse(req.getDeliveryTime(), DateTimeFormatter.ISO_LOCAL_DATE_TIME), makeAddress(req.getDeliveryAddress())),
+                lineItemsList.stream().map(x -> new MenuItemIdAndQuantity(x.getMenuItemId(), x.getQuantity())).collect(toList())
+        );
+      } catch (RestaurantNotFoundException e) {
+        responseObserver.onError(Status.NOT_FOUND.withDescription(e.getMessage()).asRuntimeException());
+        return;
+      } catch (InvalidMenuItemIdException e) {
+        responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(e.getMessage()).asRuntimeException());
+        return;
+      }
       CreateOrderReply reply = CreateOrderReply.newBuilder().setOrderId(order.getId()).build();
       responseObserver.onNext(reply);
       responseObserver.onCompleted();
