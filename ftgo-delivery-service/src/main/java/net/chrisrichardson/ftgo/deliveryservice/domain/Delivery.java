@@ -61,6 +61,28 @@ public class Delivery {
     return new Delivery(orderId, restaurantId, pickupAddress, deliveryAddress);
   }
 
+  /**
+   * A delivery whose ticket was accepted before the order's details reached this service. It keeps the ready-by time
+   * and is scheduled once the details arrive.
+   */
+  public static Delivery awaitingOrderDetails(long orderId, LocalDateTime readyBy) {
+    Delivery delivery = new Delivery();
+    delivery.id = orderId;
+    delivery.state = DeliveryState.PENDING;
+    delivery.readyBy = readyBy;
+    return delivery;
+  }
+
+  public boolean isAwaitingOrderDetails() {
+    return pickupAddress == null;
+  }
+
+  public void addOrderDetails(long restaurantId, Address pickupAddress, Address deliveryAddress) {
+    this.restaurantId = restaurantId;
+    this.pickupAddress = pickupAddress;
+    this.deliveryAddress = deliveryAddress;
+  }
+
   public void schedule(LocalDateTime readyBy, long assignedCourier) {
     this.readyBy = readyBy;
     this.assignedCourier = assignedCourier;
@@ -92,6 +114,10 @@ public class Delivery {
 
   public DeliveryState getState() {
     return state;
+  }
+
+  public LocalDateTime getReadyBy() {
+    return readyBy;
   }
 
   public Long getAssignedCourier() {

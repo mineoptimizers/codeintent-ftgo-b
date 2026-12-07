@@ -7,15 +7,16 @@ import net.chrisrichardson.ftgo.orderservice.RestaurantMother;
 import net.chrisrichardson.ftgo.orderservice.api.events.OrderAuthorized;
 import net.chrisrichardson.ftgo.orderservice.api.events.OrderCreatedEvent;
 import net.chrisrichardson.ftgo.orderservice.api.events.OrderDomainEvent;
+import net.chrisrichardson.ftgo.orderservice.api.events.OrderRejected;
 import net.chrisrichardson.ftgo.orderservice.api.events.OrderState;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
-import static java.util.Collections.singletonList;
 import static net.chrisrichardson.ftgo.orderservice.OrderDetailsMother.*;
 import static net.chrisrichardson.ftgo.orderservice.RestaurantMother.AJANTA_RESTAURANT;
 import static net.chrisrichardson.ftgo.orderservice.RestaurantMother.CHICKEN_VINDALOO_PRICE;
@@ -34,7 +35,7 @@ public class OrderTest {
 
   @Test
   public void shouldCreateOrder() {
-    assertEquals(singletonList(new OrderCreatedEvent(CHICKEN_VINDALOO_ORDER_DETAILS, OrderDetailsMother.DELIVERY_ADDRESS, RestaurantMother.AJANTA_RESTAURANT_NAME)), createResult.events);
+    assertEquals(Collections.emptyList(), createResult.events);
 
     assertEquals(OrderState.APPROVAL_PENDING, order.getState());
     // ...
@@ -47,15 +48,23 @@ public class OrderTest {
 
   @Test
   public void shouldAuthorize() {
-    List<OrderDomainEvent> events = order.noteApproved();
-    assertEquals(singletonList(new OrderAuthorized()), events);
+    List<OrderDomainEvent> events = order.noteApproved(AJANTA_RESTAURANT);
+    assertEquals(Arrays.asList(new OrderCreatedEvent(CHICKEN_VINDALOO_ORDER_DETAILS, OrderDetailsMother.DELIVERY_ADDRESS, RestaurantMother.AJANTA_RESTAURANT_NAME),
+            new OrderAuthorized()), events);
     assertEquals(OrderState.APPROVED, order.getState());
+  }
+
+  @Test
+  public void shouldRejectWithOrderDetails() {
+    List<OrderDomainEvent> events = order.noteRejected(AJANTA_RESTAURANT);
+    assertEquals(Collections.singletonList(new OrderRejected(CHICKEN_VINDALOO_ORDER_DETAILS, RestaurantMother.AJANTA_RESTAURANT_NAME)), events);
+    assertEquals(OrderState.REJECTED, order.getState());
   }
 
   @Test
   public void shouldReviseOrder() {
 
-    order.noteApproved();
+    order.noteApproved(AJANTA_RESTAURANT);
 
     OrderRevision orderRevision = new OrderRevision(Optional.empty(), Collections.singletonList(new RevisedOrderLineItem(10, "1")));
 
