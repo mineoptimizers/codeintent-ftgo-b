@@ -48,7 +48,7 @@ public class AccountingServiceCommandHandler {
 
     ReverseAuthorizationCommand command = cm.getCommand();
 
-    accountRepository.update(Long.toString(command.getConsumerId()),
+    accountRepository.update(Long.toString(command.getOrderId()),
             makeReverseAuthorizeCommandInternal(command),
             replyingTo(cm)
                     .catching(AccountDisabledException.class, () -> withFailure(new AccountDisabledReply()))

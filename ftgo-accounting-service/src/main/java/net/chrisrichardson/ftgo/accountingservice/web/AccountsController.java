@@ -22,7 +22,8 @@ public class AccountsController {
   @RequestMapping(path="/{accountId}", method= RequestMethod.GET)
   public ResponseEntity<GetAccountResponse> getAccount(@PathVariable String accountId) {
        try {
-          return new ResponseEntity<>(new GetAccountResponse(accountId), HttpStatus.OK);
+          accountRepository.find(accountId);
+          return new ResponseEntity<>(new GetAccountResponse(accountId.toLowerCase()), HttpStatus.OK);
        } catch (EntityNotFoundException e) {
          return  new ResponseEntity<>(HttpStatus.NOT_FOUND);
        }
