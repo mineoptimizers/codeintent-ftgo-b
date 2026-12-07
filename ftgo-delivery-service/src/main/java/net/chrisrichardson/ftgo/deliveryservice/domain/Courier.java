@@ -41,7 +41,7 @@ public class Courier {
   }
 
   public boolean isAvailable() {
-    return available;
+    return available != null && available;
   }
 
   public Plan getPlan() {
