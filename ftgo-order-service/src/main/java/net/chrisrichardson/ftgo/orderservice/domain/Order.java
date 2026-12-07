@@ -39,7 +39,7 @@ public class Order {
   @Version
   private Long version;
 
-  @Enumerated(EnumType.STRING)
+  @Convert(converter = OrderStateConverter.class)
   private OrderState state;
 
   private Long consumerId;
@@ -87,7 +87,7 @@ public class Order {
   public List<OrderDomainEvent> cancel() {
     switch (state) {
       case APPROVED:
-        this.state = OrderState.CANCEL_PENDING;
+        this.state = OrderState.CANCELLATION_PENDING;
         return emptyList();
       default:
         throw new UnsupportedStateTransitionException(state);
@@ -96,7 +96,7 @@ public class Order {
 
   public List<OrderDomainEvent> undoPendingCancel() {
     switch (state) {
-      case CANCEL_PENDING:
+      case CANCELLATION_PENDING:
         this.state = OrderState.APPROVED;
         return emptyList();
       default:
@@ -106,7 +106,7 @@ public class Order {
 
   public List<OrderDomainEvent> noteCancelled() {
     switch (state) {
-      case CANCEL_PENDING:
+      case CANCELLATION_PENDING:
         this.state = OrderState.CANCELLED;
         return singletonList(new OrderCancelled());
       default:
