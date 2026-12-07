@@ -66,6 +66,27 @@ public class CreateOrderSagaTest {
             ;
   }
 
+  @Test
+  public void shouldAuthorizeWithPaymentToken() {
+    given()
+        .saga(makeCreateOrderSaga(),
+                new CreateOrderSagaState(ORDER_ID, CHICKEN_VINDALOO_ORDER_DETAILS_WITH_PAYMENT)).
+    expect().
+        command(makeValidateOrderByConsumer()).
+        to(ConsumerServiceChannels.consumerServiceChannel).
+    andGiven().
+        successReply().
+    expect().
+      command(new CreateTicket(AJANTA_ID, ORDER_ID, null /* FIXME */)).
+      to(KitchenServiceChannels.COMMAND_CHANNEL).
+    andGiven().
+        successReply().
+    expect().
+      command(new AuthorizeCommand().withConsumerId(CONSUMER_ID).withOrderId(ORDER_ID).withOrderTotal(CHICKEN_VINDALOO_ORDER_TOTAL.asString())
+              .withPaymentToken(PAYMENT_INFORMATION.getPaymentToken())).
+      to(AccountingServiceChannels.accountingServiceChannel);
+  }
+
   @NotNull
   private ValidateOrderByConsumer makeValidateOrderByConsumer() {
     return new ValidateOrderByConsumer().withConsumerId(CONSUMER_ID).withOrderId(ORDER_ID).withOrderTotal(CHICKEN_VINDALOO_ORDER_TOTAL.asString());

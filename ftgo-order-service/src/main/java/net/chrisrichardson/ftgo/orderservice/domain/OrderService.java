@@ -7,6 +7,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import net.chrisrichardson.ftgo.orderservice.api.events.OrderDetails;
 import net.chrisrichardson.ftgo.orderservice.api.events.OrderDomainEvent;
 import net.chrisrichardson.ftgo.orderservice.api.events.OrderLineItem;
+import net.chrisrichardson.ftgo.orderservice.api.events.PaymentInformation;
 import net.chrisrichardson.ftgo.orderservice.sagas.cancelorder.CancelOrderSaga;
 import net.chrisrichardson.ftgo.orderservice.sagas.cancelorder.CancelOrderSagaData;
 import net.chrisrichardson.ftgo.orderservice.sagas.createorder.CreateOrderSaga;
@@ -68,20 +69,26 @@ public class OrderService {
   @Transactional
   public Order createOrder(long consumerId, long restaurantId, DeliveryInformation deliveryInformation,
                            List<MenuItemIdAndQuantity> lineItems) {
+    return createOrder(consumerId, restaurantId, deliveryInformation, null, lineItems);
+  }
+
+  @Transactional
+  public Order createOrder(long consumerId, long restaurantId, DeliveryInformation deliveryInformation,
+                           PaymentInformation paymentInformation, List<MenuItemIdAndQuantity> lineItems) {
     Restaurant restaurant = restaurantRepository.findById(restaurantId)
             .orElseThrow(() -> new RestaurantNotFoundException(restaurantId));
 
     List<OrderLineItem> orderLineItems = makeOrderLineItems(lineItems, restaurant);
 
     ResultWithDomainEvents<Order, OrderDomainEvent> orderAndEvents =
-            Order.createOrder(consumerId, restaurant, deliveryInformation, orderLineItems);
+            Order.createOrder(consumerId, restaurant, deliveryInformation, paymentInformation, orderLineItems);
 
     Order order = orderAndEvents.result;
     orderRepository.save(order);
 
     orderAggregateEventPublisher.publish(order, orderAndEvents.events);
 
-    OrderDetails orderDetails = new OrderDetails(consumerId, restaurantId, orderLineItems, order.getOrderTotal());
+    OrderDetails orderDetails = new OrderDetails(consumerId, restaurantId, orderLineItems, order.getOrderTotal(), paymentInformation);
 
     CreateOrderSagaState data = new CreateOrderSagaState(order.getId(), orderDetails);
     sagaInstanceFactory.create(createOrderSaga, data);

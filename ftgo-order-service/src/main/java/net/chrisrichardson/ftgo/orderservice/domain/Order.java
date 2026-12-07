@@ -23,10 +23,17 @@ public class Order {
 
   public static ResultWithDomainEvents<Order, OrderDomainEvent>
   createOrder(long consumerId, Restaurant restaurant, DeliveryInformation deliveryInformation, List<OrderLineItem> orderLineItems) {
+    return createOrder(consumerId, restaurant, deliveryInformation, null, orderLineItems);
+  }
+
+  public static ResultWithDomainEvents<Order, OrderDomainEvent>
+  createOrder(long consumerId, Restaurant restaurant, DeliveryInformation deliveryInformation,
+              PaymentInformation paymentInformation, List<OrderLineItem> orderLineItems) {
     Order order = new Order(consumerId, restaurant.getId(), deliveryInformation, orderLineItems);
+    order.paymentInformation = paymentInformation;
     List<OrderDomainEvent> events = singletonList(new OrderCreatedEvent(
             new OrderDetails(consumerId, restaurant.getId(), orderLineItems,
-                    order.getOrderTotal()),
+                    order.getOrderTotal(), paymentInformation),
             deliveryInformation.getDeliveryAddress(),
             restaurant.getName()));
     return new ResultWithDomainEvents<>(order, events);
@@ -206,6 +213,10 @@ public class Order {
 
   public Long getConsumerId() {
     return consumerId;
+  }
+
+  public PaymentInformation getPaymentInformation() {
+    return paymentInformation;
   }
 }
 

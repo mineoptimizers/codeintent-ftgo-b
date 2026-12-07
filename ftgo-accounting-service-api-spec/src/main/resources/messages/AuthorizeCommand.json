@@ -11,6 +11,9 @@
     },
     "orderTotal": {
       "type": "string"
+    },
+    "paymentToken": {
+      "type": "string"
     }
   },
   "required": [

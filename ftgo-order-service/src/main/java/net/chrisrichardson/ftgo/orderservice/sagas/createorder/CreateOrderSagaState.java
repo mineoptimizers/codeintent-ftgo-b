@@ -4,6 +4,7 @@ import net.chrisrichardson.ftgo.accountservice.api.AuthorizeCommand;
 import net.chrisrichardson.ftgo.consumerservice.api.ValidateOrderByConsumer;
 import net.chrisrichardson.ftgo.orderservice.api.events.OrderDetails;
 import net.chrisrichardson.ftgo.orderservice.api.events.OrderLineItem;
+import net.chrisrichardson.ftgo.orderservice.api.events.PaymentInformation;
 import net.chrisrichardson.ftgo.orderservice.sagaparticipants.ApproveOrderCommand;
 import net.chrisrichardson.ftgo.orderservice.sagaparticipants.RejectOrderCommand;
 import net.chrisrichardson.ftgo.kitchenservice.api.*;
@@ -102,7 +103,9 @@ public class CreateOrderSagaState {
   }
 
   AuthorizeCommand makeAuthorizeCommand() {
-    return new AuthorizeCommand().withConsumerId(getOrderDetails().getConsumerId()).withOrderId(getOrderId()).withOrderTotal(getOrderDetails().getOrderTotal().asString());
+    PaymentInformation paymentInformation = getOrderDetails().getPaymentInformation();
+    return new AuthorizeCommand().withConsumerId(getOrderDetails().getConsumerId()).withOrderId(getOrderId()).withOrderTotal(getOrderDetails().getOrderTotal().asString())
+            .withPaymentToken(paymentInformation == null ? null : paymentInformation.getPaymentToken());
   }
 
   ApproveOrderCommand makeApproveOrderCommand() {

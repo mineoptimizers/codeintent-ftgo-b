@@ -12,6 +12,7 @@ public class CreateOrderRequest {
   private LocalDateTime deliveryTime;
   private List<LineItem> lineItems;
   private Address deliveryAddress;
+  private String paymentToken;
 
   public CreateOrderRequest(long consumerId, long restaurantId, Address deliveryAddress, LocalDateTime deliveryTime, List<LineItem> lineItems) {
     this.restaurantId = restaurantId;
@@ -55,6 +56,14 @@ public class CreateOrderRequest {
 
   public void setDeliveryAddress(Address deliveryAddress) {
     this.deliveryAddress = deliveryAddress;
+  }
+
+  public String getPaymentToken() {
+    return paymentToken;
+  }
+
+  public void setPaymentToken(String paymentToken) {
+    this.paymentToken = paymentToken;
   }
 
   public LocalDateTime getDeliveryTime() {

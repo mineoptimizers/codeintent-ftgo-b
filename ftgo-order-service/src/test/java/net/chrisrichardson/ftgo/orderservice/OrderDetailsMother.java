@@ -5,6 +5,7 @@ import net.chrisrichardson.ftgo.common.Money;
 import net.chrisrichardson.ftgo.orderservice.api.events.OrderDetails;
 import net.chrisrichardson.ftgo.orderservice.api.events.OrderLineItem;
 import net.chrisrichardson.ftgo.orderservice.api.events.OrderState;
+import net.chrisrichardson.ftgo.orderservice.api.events.PaymentInformation;
 import net.chrisrichardson.ftgo.orderservice.domain.DeliveryInformation;
 import net.chrisrichardson.ftgo.orderservice.domain.Order;
 import net.chrisrichardson.ftgo.orderservice.web.MenuItemIdAndQuantity;
@@ -35,6 +36,10 @@ public class OrderDetailsMother {
   public static final Money CHICKEN_VINDALOO_ORDER_TOTAL = CHICKEN_VINDALOO_PRICE.multiply(5);
   public static final OrderDetails CHICKEN_VINDALOO_ORDER_DETAILS = new OrderDetails(CONSUMER_ID, AJANTA_ID,
           chickenVindalooLineItems(), CHICKEN_VINDALOO_ORDER_TOTAL);
+
+  public static final PaymentInformation PAYMENT_INFORMATION = new PaymentInformation("tok_visa_4242");
+  public static final OrderDetails CHICKEN_VINDALOO_ORDER_DETAILS_WITH_PAYMENT = new OrderDetails(CONSUMER_ID, AJANTA_ID,
+          chickenVindalooLineItems(), CHICKEN_VINDALOO_ORDER_TOTAL, PAYMENT_INFORMATION);
 
   public static long ORDER_ID = 99L;
 

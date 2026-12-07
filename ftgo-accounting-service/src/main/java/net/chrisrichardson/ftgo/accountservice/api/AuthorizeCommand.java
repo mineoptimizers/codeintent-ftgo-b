@@ -7,6 +7,7 @@ public class AuthorizeCommand implements Command {
   private long consumerId;
   private Long orderId;
   private Money orderTotal;
+  private String paymentToken;
 
   private AuthorizeCommand() {
   }
@@ -41,5 +42,13 @@ public class AuthorizeCommand implements Command {
 
   public void setOrderId(Long orderId) {
     this.orderId = orderId;
+  }
+
+  public String getPaymentToken() {
+    return paymentToken;
+  }
+
+  public void setPaymentToken(String paymentToken) {
+    this.paymentToken = paymentToken;
   }
 }
