@@ -27,6 +27,10 @@ public class Restaurant {
     return new Restaurant(restaurantId, restaurantName, address);
   }
 
+  public void noteAddress(Address address) {
+    this.address = address;
+  }
+
   public Address getAddress() {
     return address;
   }

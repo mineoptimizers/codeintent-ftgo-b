@@ -41,6 +41,10 @@ public class Action {
   }
 
 
+  public Action withAddress(Address address) {
+    return new Action(type, deliveryId, address, time);
+  }
+
   public DeliveryActionType getType() {
     return type;
   }

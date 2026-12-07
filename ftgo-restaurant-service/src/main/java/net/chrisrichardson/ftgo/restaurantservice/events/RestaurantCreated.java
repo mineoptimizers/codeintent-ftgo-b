@@ -22,8 +22,6 @@ public class RestaurantCreated implements RestaurantDomainEvent {
 
     if (menu == null) 
       throw new NullPointerException("Null Menu");
-    if (address == null) 
-      throw new NullPointerException("Null address");
   }
 
   public RestaurantMenu getMenu() {

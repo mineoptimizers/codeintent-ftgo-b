@@ -1,5 +1,8 @@
 package net.chrisrichardson.ftgo.deliveryservice.domain;
 
+import net.chrisrichardson.ftgo.common.Address;
+import net.chrisrichardson.ftgo.deliveryservice.api.web.DeliveryActionType;
+
 import javax.persistence.*;
 import java.util.List;
 
@@ -38,6 +41,10 @@ public class Courier {
 
   public void cancelDelivery(long deliveryId) {
     plan.removeDelivery(deliveryId);
+  }
+
+  public void changePickupAddress(long deliveryId, Address pickupAddress) {
+    plan.changeAddress(deliveryId, DeliveryActionType.PICKUP, pickupAddress);
   }
 
   public boolean isAvailable() {

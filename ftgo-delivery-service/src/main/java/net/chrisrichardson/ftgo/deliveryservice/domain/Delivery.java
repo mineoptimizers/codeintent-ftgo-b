@@ -68,6 +68,23 @@ public class Delivery {
 
   }
 
+  public void notePickupAddress(Address pickupAddress) {
+    this.pickupAddress = pickupAddress;
+  }
+
+  /** The order is ready to be picked up, but the restaurant's address isn't known yet. */
+  public void holdForPickupAddress(LocalDateTime readyBy) {
+    this.readyBy = readyBy;
+  }
+
+  public boolean isHeldForPickupAddress() {
+    return state == DeliveryState.PENDING && pickupAddress == null && readyBy != null;
+  }
+
+  public LocalDateTime getReadyBy() {
+    return readyBy;
+  }
+
   public void cancel() {
     this.state = DeliveryState.CANCELLED;
     this.assignedCourier = null;

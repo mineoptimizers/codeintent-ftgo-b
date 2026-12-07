@@ -5,6 +5,8 @@ import net.chrisrichardson.ftgo.common.Address;
 public class RestaurantEventMapper {
 
   public static Address toAddress(net.chrisrichardson.ftgo.restaurantservice.events.Address address) {
+    if (address == null)
+      return null;
     return new Address(address.getStreet1(), address.getStreet2(), address.getCity(), address.getState(), address.getZip());
   }
 

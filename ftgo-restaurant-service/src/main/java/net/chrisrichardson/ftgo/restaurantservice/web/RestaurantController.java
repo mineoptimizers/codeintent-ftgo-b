@@ -1,5 +1,7 @@
 package net.chrisrichardson.ftgo.restaurantservice.web;
 
+import net.chrisrichardson.ftgo.common.Address;
+
 import net.chrisrichardson.ftgo.restaurantservice.domain.Restaurant;
 import net.chrisrichardson.ftgo.restaurantservice.domain.RestaurantService;
 import net.chrisrichardson.ftgo.restaurantservice.domain.CreateRestaurantRequest;
@@ -25,6 +27,13 @@ public class RestaurantController {
   public ResponseEntity<GetRestaurantResponse> get(@PathVariable long restaurantId) {
     return restaurantService.findById(restaurantId)
             .map(r -> new ResponseEntity<>(makeGetRestaurantResponse(r), HttpStatus.OK))
+            .orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
+  }
+
+  @RequestMapping(method = RequestMethod.PUT, path = "/{restaurantId}/address")
+  public ResponseEntity<Void> updateAddress(@PathVariable long restaurantId, @RequestBody Address address) {
+    return restaurantService.updateAddress(restaurantId, address)
+            .map(r -> new ResponseEntity<Void>(HttpStatus.OK))
             .orElseGet(() -> new ResponseEntity<>(HttpStatus.NOT_FOUND));
   }
 

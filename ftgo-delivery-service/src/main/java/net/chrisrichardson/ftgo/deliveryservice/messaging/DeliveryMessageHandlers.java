@@ -11,6 +11,7 @@ import net.chrisrichardson.ftgo.kitchenservice.api.events.TicketCancelled;
 import net.chrisrichardson.ftgo.orderservice.api.OrderServiceChannels;
 import net.chrisrichardson.ftgo.orderservice.api.events.OrderCreatedEvent;
 import net.chrisrichardson.ftgo.restaurantservice.RestaurantServiceChannels;
+import net.chrisrichardson.ftgo.restaurantservice.events.RestaurantAddressUpdated;
 import net.chrisrichardson.ftgo.restaurantservice.events.RestaurantCreated;
 
 import java.time.LocalDateTime;
@@ -32,12 +33,18 @@ public class DeliveryMessageHandlers {
             .onEvent(OrderCreatedEvent.class, this::handleOrderCreatedEvent)
             .andForAggregateType(RestaurantServiceChannels.RESTAURANT_EVENT_CHANNEL)
             .onEvent(RestaurantCreated.class, this::handleRestaurantCreated)
+            .onEvent(RestaurantAddressUpdated.class, this::handleRestaurantAddressUpdated)
             .build();
   }
 
   public void handleRestaurantCreated(DomainEventEnvelope<RestaurantCreated> dee) {
     Address address = RestaurantEventMapper.toAddress(dee.getEvent().getAddress());
     deliveryService.createRestaurant(Long.parseLong(dee.getAggregateId()), dee.getEvent().getName(), address);
+  }
+
+  public void handleRestaurantAddressUpdated(DomainEventEnvelope<RestaurantAddressUpdated> dee) {
+    deliveryService.noteRestaurantAddress(Long.parseLong(dee.getAggregateId()),
+            RestaurantEventMapper.toAddress(dee.getEvent().getAddress()));
   }
 
   public void handleOrderCreatedEvent(DomainEventEnvelope<OrderCreatedEvent> dee) {
